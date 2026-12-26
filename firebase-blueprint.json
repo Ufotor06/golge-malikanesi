@@ -1,0 +1,103 @@
+{
+  "entities": {
+    "EscapeRecord": {
+      "title": "Escape Record",
+      "description": "Completed escape session record for Gölge Malikanesi (solo or cooperative run).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player who owns and submitted this record.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "teamName": {
+          "type": "string",
+          "description": "Display name of the team or solo player for this run.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "playerNames": {
+          "type": "array",
+          "description": "Nicknames of participating players (1 to 4 entries, nicknames only, no PII).",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24
+          }
+        },
+        "playerCount": {
+          "type": "integer",
+          "description": "Total number of players in the escape session (1 to 4).",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "mode": {
+          "type": "string",
+          "description": "Game mode played: solo or cooperative.",
+          "enum": ["solo", "coop"]
+        },
+        "difficulty": {
+          "type": "string",
+          "description": "Selected difficulty preset for the run.",
+          "enum": ["hard", "standard", "relaxed", "endless"]
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Elapsed completion time in seconds.",
+          "minimum": 10,
+          "maximum": 7200
+        },
+        "timeLimitSeconds": {
+          "type": "integer",
+          "description": "Configured countdown time limit in seconds (0 for endless mode).",
+          "minimum": 0,
+          "maximum": 3600
+        },
+        "hintsUsed": {
+          "type": "integer",
+          "description": "Number of hints used during the escape run.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "itemsTransferred": {
+          "type": "integer",
+          "description": "Number of items transferred via the wall hatch between rooms.",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether this record is visible on the public leaderboard."
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "timestamp",
+          "description": "Firestore server timestamp when the escape record was completed and saved."
+        }
+      },
+      "required": [
+        "ownerId",
+        "teamName",
+        "playerNames",
+        "playerCount",
+        "mode",
+        "difficulty",
+        "durationSeconds",
+        "timeLimitSeconds",
+        "hintsUsed",
+        "itemsTransferred",
+        "isPublic",
+        "completedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/escape_records/{recordId}": {
+      "schema": "EscapeRecord",
+      "description": "Flat top-level collection storing solo and co-op escape completion records, scoped by ownerId and optional isPublic leaderboard visibility."
+    }
+  }
+}

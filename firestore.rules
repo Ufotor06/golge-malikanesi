@@ -1,0 +1,178 @@
+rules_version = '2';
+
+// Prototype Firestore Security Rules for Gölge Malikanesi.
+// Review and verify before production launch.
+//
+// Assumed Data Model:
+//   Collection: /escape_records/{recordId}
+//   Document ID: Firestore auto-ID or string (1..128 chars)
+//   Fields (all required, no extra fields allowed):
+//     - ownerId: string (1..128, == request.auth.uid on create, immutable)
+//     - teamName: string (2..40, trimmed >= 2, no email-pattern PII, mutable by owner)
+//     - playerNames: list<string> (1..4 items, each 1..24, trimmed >= 1, no email-pattern PII, immutable)
+//     - playerCount: int (1..4, == playerNames.size(), immutable)
+//     - mode: string ('solo' | 'coop', immutable)
+//     - difficulty: string ('hard' | 'standard' | 'relaxed' | 'endless', immutable)
+//     - durationSeconds: int (10..7200, immutable)
+//     - timeLimitSeconds: int (0..3600, immutable)
+//     - hintsUsed: int (0..20, immutable)
+//     - itemsTransferred: int (0..100, immutable)
+//     - isPublic: bool (mutable by owner)
+//     - completedAt: timestamp (== request.time on create, immutable)
+//
+// Access Matrix:
+//   /escape_records/{recordId}:
+//     - get: authenticated users when resource.data.isPublic == true OR resource.data.ownerId == request.auth.uid
+//     - list: authenticated users with query filter matching isPublic == true OR ownerId == request.auth.uid
+//     - create: authenticated users when ownerId == request.auth.uid, completedAt == request.time, and schema is valid
+//     - update: owner only (resource.data.ownerId == request.auth.uid); mutable fields restricted to ['teamName', 'isPublic'] with full schema validation
+//     - delete: owner only (resource.data.ownerId == request.auth.uid)
+//   /{document=**}:
+//     - read, write: denied (false)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isRecordOwner() {
+      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidRecordId(recordId) {
+      return recordId is string
+        && recordId.size() >= 1
+        && recordId.size() <= 128;
+    }
+
+    function containsEmailPattern(text) {
+      return text.matches('(?s).*[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}.*');
+    }
+
+    function isValidTeamName(name) {
+      return name is string
+        && name.size() >= 2
+        && name.size() <= 40
+        && name.trim().size() >= 2
+        && !containsEmailPattern(name);
+    }
+
+    function isValidPlayerName(name) {
+      return name is string
+        && name.size() >= 1
+        && name.size() <= 24
+        && name.trim().size() >= 1
+        && !containsEmailPattern(name);
+    }
+
+    function isValidPlayerNames(names) {
+      return names is list
+        && names.size() >= 1
+        && names.size() <= 4
+        && isValidPlayerName(names[0])
+        && (names.size() < 2 || isValidPlayerName(names[1]))
+        && (names.size() < 3 || isValidPlayerName(names[2]))
+        && (names.size() < 4 || isValidPlayerName(names[3]));
+    }
+
+    function isValidEscapeRecord(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'teamName',
+          'playerNames',
+          'playerCount',
+          'mode',
+          'difficulty',
+          'durationSeconds',
+          'timeLimitSeconds',
+          'hintsUsed',
+          'itemsTransferred',
+          'isPublic',
+          'completedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'teamName',
+          'playerNames',
+          'playerCount',
+          'mode',
+          'difficulty',
+          'durationSeconds',
+          'timeLimitSeconds',
+          'hintsUsed',
+          'itemsTransferred',
+          'isPublic',
+          'completedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isValidTeamName(data.teamName)
+        && isValidPlayerNames(data.playerNames)
+        && data.playerCount is int
+        && data.playerCount >= 1
+        && data.playerCount <= 4
+        && data.playerCount == data.playerNames.size()
+        && data.mode is string
+        && data.mode in ['solo', 'coop']
+        && data.difficulty is string
+        && data.difficulty in ['hard', 'standard', 'relaxed', 'endless']
+        && data.durationSeconds is int
+        && data.durationSeconds >= 10
+        && data.durationSeconds <= 7200
+        && data.timeLimitSeconds is int
+        && data.timeLimitSeconds >= 0
+        && data.timeLimitSeconds <= 3600
+        && data.hintsUsed is int
+        && data.hintsUsed >= 0
+        && data.hintsUsed <= 20
+        && data.itemsTransferred is int
+        && data.itemsTransferred <= 100
+        && data.itemsTransferred >= 0
+        && data.isPublic is bool
+        && data.completedAt is timestamp;
+    }
+
+    match /escape_records/{recordId} {
+      allow get, list: if isAuthenticated()
+        && (resource.data.isPublic == true || resource.data.ownerId == request.auth.uid);
+
+      allow create: if isAuthenticated()
+        && isValidRecordId(recordId)
+        && isValidEscapeRecord(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.completedAt == request.time;
+
+      allow update: if isRecordOwner()
+        && request.resource.data.ownerId == resource.data.ownerId
+        && areImmutableFieldsUnchanged([
+          'ownerId',
+          'playerNames',
+          'playerCount',
+          'mode',
+          'difficulty',
+          'durationSeconds',
+          'timeLimitSeconds',
+          'hintsUsed',
+          'itemsTransferred',
+          'completedAt'
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'teamName',
+          'isPublic'
+        ])
+        && isValidEscapeRecord(request.resource.data);
+
+      allow delete: if isRecordOwner();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
