@@ -10,7 +10,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 8080;
-const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
+const HOST = process.env.HOST || (process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1');
 const DIST_DIR = path.join(__dirname, 'dist');
 const IMAGES_DIR = path.join(__dirname, 'public', 'images');
 const HEARTBEAT_INTERVAL_MS = 25_000;

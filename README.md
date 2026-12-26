@@ -16,6 +16,12 @@ Tarayıcıda localhost:8080 adresini açın. Sunucu hem React derlemesini hem de
 
 Çevrimiçi oyun için tüm oyuncular aynı Node.js sürecine bağlanmalıdır. Yalnızca statik sayfa barındırmak yeterli değildir. Yerel bağlantı varsayılan olarak 127.0.0.1 ile sınırlıdır; K_SERVICE tanımlı olduğunda sunucu tüm ağ arayüzlerini dinler. İnternete açarken HTTPS ve WebSocket yükseltmesini destekleyen bir ters vekil kullanın. Bu paket canlı sunucu içermez.
 
+## Sunucuya yükleme
+
+Arkadaşların linkten oynaması için oyunu Google Cloud Run'a yükleme adımları ve Antigravity'ye yapıştırılacak hazır mesaj: [SUNUCU-KURULUM.md](SUNUCU-KURULUM.md)
+
+Yayındaki adresi 4 oyuncuyla denemek için: `npm run kontrol -- https://OYUN-ADRESI`
+
 ## Oynanış
 
 1. Bir oyuncu **Oda Kur** seçer, takma ad ve süre belirler. Diğerleri **Odaya Katıl** ile altı karakterlik kodu girer. Herkes geldikten sonra kurucu başlatır.
