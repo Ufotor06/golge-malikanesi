@@ -1,4 +1,6 @@
 import React, { useMemo } from 'react';
+import {createPortal} from 'react-dom';
+import {CaseFile} from './CaseFile';
 import { ItemBadgeIcon } from '../lib/symbols';
 import {
   ROOM_ORDER,
@@ -18,6 +20,10 @@ interface HotspotDef {
 
 // Koordinatlar üretilen 16:9 oda çizimlerindeki gerçek nesne konumlarına göre hizalandı (#6)
 const ROOM_HOTSPOTS: Record<RoomId, HotspotDef[]> = {
+  observatory:[{id:'vent',label:'Havalandırma',x:83,y:82}],
+  gallery:[{id:'vent',label:'Havalandırma',x:83,y:82}],
+  workshop:[{id:'vent',label:'Havalandırma',x:83,y:82}],
+  music:[{id:'vent',label:'Havalandırma',x:83,y:82}],
   library: [
     { id: 'wall_symbols', label: 'Taş Kabartma', x: 23, y: 41 },
     {
@@ -159,18 +165,20 @@ export const RoomViewport: React.FC<GameTopBarProps> = ({
           </span>
         </div>
         <span className="room-progress-pill topbar-hide-sm">
-          İlerleme: <strong>{solvedCount}/8</strong>
+          İlerleme: <strong>{solvedCount+state.locks.filter(l=>l.done).length}/{8+state.locks.length}</strong>
         </span>
       </div>
 
       <div className="topbar-right">
-        {state.isHost && state.mode === 'coop' && (
+        {state.mode === 'coop' && state.players.some(p=>!p.connected) &&
+          (state.isHost || (!state.players.some(p=>p.isHost && p.connected) &&
+            state.players.find(p=>p.connected)?.id===state.selfPlayerId)) && (
           <button
             id="btn-emergency-switch"
             type="button"
             className={`emergency-toggle ${state.emergencySwitch ? 'active' : ''}`}
             onClick={onToggleEmergency}
-            title="Bir oyuncu ayrılırsa herkesin tüm odalara erişmesini sağlar"
+            title="Bağlantısı kopan oyuncuların odalarını paylaşır"
           >
             <span>{state.emergencySwitch ? 'Acil Devir: Açık' : 'Acil Oda Devri'}</span>
           </button>
@@ -231,7 +239,17 @@ export const RoomViewport: React.FC<GameTopBarProps> = ({
   );
 };
 
+const positions:Partial<Record<RoomId,number[][]>>={
+  observatory:[[24,38],[57,64],[57,34],[16,70]],
+  music:[[20,54],[49,40],[73,34],[43,72]],
+  gallery:[[17,49],[49,37],[83,42],[48,71]],
+  workshop:[[26,30],[45,63],[73,42],[17,58]]
+};
+
 interface RoomSceneProps {
+  solve:(room:RoomId,action:string,payload:Record<string,unknown>)=>void;
+  pin:(entry:{type:'code',title:string,text:string})=>void;
+  inspect:(data:Record<string,unknown>)=>void;
   state: GameStateSnapshot;
   activeRoom: RoomId;
   onSelectRoom: (roomId: RoomId) => void;
@@ -240,6 +258,7 @@ interface RoomSceneProps {
 }
 
 export const RoomScene: React.FC<RoomSceneProps> = ({
+  inspect,solve,pin,
   state,
   activeRoom,
   onSelectRoom,
@@ -248,6 +267,18 @@ export const RoomScene: React.FC<RoomSceneProps> = ({
 }) => {
   const roomMeta = state.roomMeta[activeRoom];
   const hotspots = ROOM_HOTSPOTS[activeRoom];
+  const [chosen,select]=React.useState('');
+  const [input,typeCode]=React.useState('');
+  const local=state.locks.filter(l=>l.target===activeRoom);
+  const records=state.locks.filter(l=>l.source===activeRoom && l.digits);
+  const selected=local.find(l=>l.id===chosen);
+  const owner=(room:RoomId)=>state.players.find(p=>p.assignedRooms.includes(room))?.nickname;
+  React.useEffect(()=>{select('');typeCode('')},[activeRoom,state.startedAt]);
+  React.useEffect(()=>{
+    const close=(e:KeyboardEvent)=>{if(e.key==='Escape')select('')};
+    window.addEventListener('keydown',close);
+    return ()=>window.removeEventListener('keydown',close);
+  },[]);
   const inventory = state.roomInventories[activeRoom] || [];
   const incomingInActive = (state.ventInbox[activeRoom] || []).length;
   const transitCount = state.inTransit.length;
@@ -300,14 +331,28 @@ export const RoomScene: React.FC<RoomSceneProps> = ({
         )}
       </div>
 
-      <div id="room-viewport" className="viewport-frame">
+      <div id="room-viewport" className="viewport-frame" key={activeRoom}
+        onPointerMove={e=>{
+          const el=e.currentTarget,r=el.getBoundingClientRect();
+          const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+          el.style.setProperty('--beam',x*100+'% '+y*100+'%');
+          el.style.setProperty('--tilt','perspective(900px) rotateY('+((x-.5)*-3)+'deg) rotateX('+((y-.5)*3)+'deg) scale(1.04)');
+        }} onPointerLeave={e=>e.currentTarget.removeAttribute('style')}>
         <img
-          src={roomMeta.image}
+          src={roomMeta.image.replace(/^\//,'')}
           alt={`${roomMeta.name} — ${roomMeta.subtitle}`}
           className="viewport-image"
           draggable={false}
         />
         <div className="viewport-vignette" />
+        <div className="motes" aria-hidden>{Array.from({length:30},(_,i)=><i key={i} style={{left:(i*23.6%100)+'%',top:(i*43.1%100)+'%',animationDelay:-i*.73+'s'}}/>)}</div>
+        {local.map((l,i)=>{
+          const [x,y]=positions[activeRoom]![i];
+          return <button key={l.id} id={l.id} className={'hotspot-btn seal '+(l.done?'solved':'')}
+            style={{left:x+'%',top:y+'%'}} onClick={()=>{select(l.id);typeCode('')}}>
+            <span className="hotspot-dot"/>{l.title}{l.done?' ✓':''}</button>
+        })}
+        {state.mystery && state.riddles[activeRoom] && <CaseFile room={activeRoom} riddle={state.riddles[activeRoom]!} mystery={state.mystery} inspect={inspect}/>}
         <div className="viewport-room-caption">
           <h2>{roomMeta.name}</h2>
           <p>{roomMeta.subtitle}</p>
@@ -343,6 +388,29 @@ export const RoomScene: React.FC<RoomSceneProps> = ({
         })}
       </div>
 
+      {selected && createPortal(<div className="modal-backdrop" onClick={()=>select('')}>
+        <section className="dossier" role="dialog" aria-modal="true" aria-label={selected.title} onClick={e=>e.stopPropagation()}>
+          <button className="btn" onClick={()=>select('')} style={{float:'right'}}>Kapat</button>
+          <small>KANAT KİLİDİ · {local.filter(l=>l.done).length}/4</small>
+          <h2>{selected.title}</h2>
+          {selected.done?<strong>Kilit açıldı.</strong>:<>
+            <p>Kayıt: {state.roomMeta[selected.source].name} · {owner(selected.source)}</p>
+            <blockquote>{selected.rule}</blockquote>
+            {state.notebook.filter(n=>n.title===selected.title).slice(-1).map(n=><p key={n.id}>Ortak not: {n.text}</p>)}
+            <form onSubmit={e=>{e.preventDefault();solve(activeRoom,'solve_seal',{id:selected.id,code:input})}}>
+              <input autoFocus className="field-input code-input" aria-label="Dört haneli yanıt" maxLength={4} inputMode="numeric" placeholder="····" value={input} onChange={e=>typeCode(e.target.value.replace(/\D/g,''))}/>
+              <button className="btn btn-brass" disabled={input.length!==4} style={{marginTop:14}}>Kilidi dene</button>
+            </form></>}
+        </section>
+      </div>,document.body)}
+      {records.length>0&&<section className="register">
+        <strong>Kanat kayıtları</strong> · Kaydı ekibinle paylaşmak için seç.
+        <div>{records.map(l=><button key={l.id} className="btn btn-sm" title={owner(l.target)}
+          onClick={()=>pin({type:'code',title:l.title,text:state.roomMeta[l.target].name+' · '+l.digits!.join(' · ')})}>
+          <span>{l.done?'✓ ':''}{l.title}</span><b>{l.digits!.join(' ')}</b>
+        </button>)}</div>
+      </section>}
+      {local.length>0&&<div className="register">Kanat kilitleri · {local.filter(l=>l.done).length}/4 açık. Bir nesne seç, kayıtları diğer odadaki arkadaşından iste veya ortak notlara bak.</div>}
       <div className="inventory-dock">
         <div className="inventory-group">
           <span className="inventory-label">{roomMeta.name} Envanteri</span>

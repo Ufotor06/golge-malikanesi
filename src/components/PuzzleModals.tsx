@@ -929,7 +929,7 @@ export const PuzzleModals: React.FC<PuzzleModalsProps> = ({
     <>
       <p className="modal-intro">
         Üç armayı yuvalarına yerleştirin, gümüş kapı kolunu takın ve ardından
-        Kütüphane ile Çalışma Odasından elde edilen 4 haneli pirinç şifreyi girin.
+        Kanat kilitleri: {state.locks.filter(l=>l.done).length}/{state.locks.length}. Tüm kilitleri açıp Kütüphane ile Çalışma Odasından elde edilen 4 haneli pirinç şifreyi girin.
       </p>
 
       <div className="gate-sockets">

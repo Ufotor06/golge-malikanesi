@@ -1,31 +1,35 @@
 import type { GameStateSnapshot, HintPayload, StoredSession } from '../types/game';
 
+let fallback:StoredSession|null=null;
 const SESSION_KEY = 'golge_malikanesi_session';
 
 export function loadStoredSession(): StoredSession | null {
   try {
     const raw = window.sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
+    if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<StoredSession>;
     if (
       typeof parsed.roomCode === 'string' &&
+      typeof parsed.resumeToken === 'string' &&
       typeof parsed.playerId === 'string' &&
       typeof parsed.nickname === 'string'
     ) {
       return {
         roomCode: parsed.roomCode,
         playerId: parsed.playerId,
+        resumeToken:parsed.resumeToken,
         nickname: parsed.nickname,
       };
     }
     return null;
   } catch {
-    return null;
+    return fallback;
   }
 }
 
 export function saveStoredSession(session: StoredSession): void {
   try {
+    fallback=session;
     window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
   } catch {
     // Depolama kullanılamıyorsa sessizce geç
@@ -34,6 +38,7 @@ export function saveStoredSession(session: StoredSession): void {
 
 export function clearStoredSession(): void {
   try {
+    fallback=null;
     window.sessionStorage.removeItem(SESSION_KEY);
   } catch {
     // Yoksay
@@ -85,6 +90,12 @@ export class ManorWsClient {
   }
 
   private buildUrl(): string {
+    const base = (window as any).__WS_BASE__;
+    if(base && !base.startsWith('__PORT_')){
+      const url = new URL(base.replace(/^\//,'').replace(/\/$/,'')+'/ws', document.baseURI);
+      url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      return url.href;
+    }
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${proto}//${window.location.host}/ws`;
   }
@@ -105,6 +116,7 @@ export class ManorWsClient {
         this.send('room:join', {
           roomCode: saved.roomCode,
           playerId: saved.playerId,
+          resumeToken:saved.resumeToken,
           nickname: saved.nickname,
         });
       }
@@ -125,7 +137,7 @@ export class ManorWsClient {
           const nickname = String(msg.nickname || '');
           const state = msg.state as GameStateSnapshot;
           if (roomCode && playerId) {
-            saveStoredSession({ roomCode, playerId, nickname });
+            saveStoredSession({ roomCode, playerId, nickname, resumeToken:String(msg.resumeToken||'') });
           }
           this.events.onJoined({
             roomCode,
@@ -172,7 +184,12 @@ export class ManorWsClient {
       }
     };
 
-    socket.onclose = () => {
+    socket.onclose = event => {
+      if(event.code===4001){
+        this.closedByClient=true;
+        clearStoredSession();
+        this.events.onError({message:'Oturum başka sekmeye taşındı.'});
+      }
       if (this.ws === socket) {
         this.ws = null;
       }

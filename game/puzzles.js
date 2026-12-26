@@ -1,6 +1,11 @@
-export const ROOM_IDS = ['library', 'study', 'conservatory', 'cellar'];
+export const ORIGINAL_ROOMS = ['library', 'study', 'conservatory', 'cellar'];
 
+export const ROOM_IDS = [...ORIGINAL_ROOMS,'observatory','music','gallery','workshop'];
 export const ROOM_META = {
+  observatory:{id:'observatory',name:'Rasathane',subtitle:'Kuzey Kulesi · Gök haritaları',wing:'A',image:'/images/room_observatory.webp'},
+  music:{id:'music',name:'Müzik Salonu',subtitle:'Doğu Kanadı · Unutulmuş beste',wing:'B',image:'/images/room_music.webp'},
+  gallery:{id:'gallery',name:'Galeri',subtitle:'Batı Kanadı · Sessiz tanıklar',wing:'A',image:'/images/room_gallery.webp'},
+  workshop:{id:'workshop',name:'Atölye',subtitle:'Alt Kat · Buhar makineleri',wing:'B',image:'/images/room_workshop.webp'},
   library: {
     id: 'library',
     name: 'Kütüphane',
@@ -73,9 +78,9 @@ export const BOOK_LABELS = {
 };
 
 export const DIFFICULTY_SECONDS = {
-  hard: 1200,
-  standard: 1500,
-  relaxed: 2100,
+  hard: 5400,
+  standard: 9000,
+  relaxed: 10800,
   endless: 0,
 };
 
@@ -193,12 +198,7 @@ export function createInitialGateProgress() {
 }
 
 export function createInitialRoomInventories() {
-  return {
-    library: [],
-    study: [],
-    conservatory: [],
-    cellar: [],
-  };
+  return Object.fromEntries(ROOM_IDS.map(id=>[id,[]]));
 }
 
 export function generateSessionPuzzles(rng = Math.random) {
@@ -262,22 +262,12 @@ export function assignRoomsForPlayers(players, mode = 'coop') {
     return assignment;
   }
 
-  if (ids.length === 2) {
-    assignment[ids[0]] = ['library', 'conservatory'];
-    assignment[ids[1]] = ['study', 'cellar'];
-    return assignment;
-  }
-
-  if (ids.length === 3) {
-    assignment[ids[0]] = ['library'];
-    assignment[ids[1]] = ['study'];
-    assignment[ids[2]] = ['conservatory', 'cellar'];
-    return assignment;
-  }
-
-  for (let i = 0; i < ids.length; i += 1) {
-    assignment[ids[i]] = [ROOM_IDS[i % ROOM_IDS.length]];
-  }
+  const layout = {
+    2:[[0,2,4,6],[1,3,5,7]],
+    3:[[0,2,4],[1,3,5],[6,7]],
+    4:[[0,4],[1,5],[2,6],[3,7]]
+  }[ids.length];
+  ids.forEach((id,i)=>{assignment[id]=layout[i].map(n=>ROOM_IDS[n])});
   return assignment;
 }
 
@@ -287,10 +277,14 @@ export function getEffectiveAccessibleRooms(room, player) {
   }
   if (
     room.mode === 'solo' ||
-    room.emergencySwitch ||
+
     (Array.isArray(room.players) && room.players.length <= 1)
   ) {
     return [...ROOM_IDS];
+  }
+  if(room.emergencySwitch){
+    return ROOM_IDS.filter(id=>player.assignedRooms.includes(id) ||
+      room.players.some(p=>!p.connected && p.assignedRooms.includes(id)));
   }
   return Array.isArray(player.assignedRooms) ? [...player.assignedRooms] : [];
 }
@@ -330,6 +324,14 @@ export function applyPuzzleAction(room, player, roomId, action, payload = {}) {
   const inv = roomInventories[roomId];
 
   switch (action) {
+    case 'solve_seal': {
+      const lock=room.locks.find(l=>l.id===payload.id && l.target===roomId);
+      if(!lock || lock.done) return {ok:false,error:'Kilit burada değil veya zaten açık.'};
+      if(typeof payload.code!=='string'||payload.code!==lock.answer)
+        return {ok:false,error:'Mekanizma dönmedi. Kayıt sırasını ve kuralı kontrol et.'};
+      lock.done=true;
+      return {ok:true,solvedKey:lock.id,sound:'unlock',message:lock.title+' açıldı. Kanat kilitleri: '+room.locks.filter(l=>l.done).length+'/'+room.locks.length};
+    }
     case 'solve_safe': {
       if (roomId !== 'study') {
         return { ok: false, error: 'Pirinç kasa yalnızca Çalışma Odasında bulunur.', sound: 'error' };
@@ -468,6 +470,7 @@ export function applyPuzzleAction(room, player, roomId, action, payload = {}) {
       if (solved.valves) {
         return { ok: false, error: 'Buhar vanaları zaten dengelendi.', sound: 'error' };
       }
+      if(!solved.parchmentRevealed)return {ok:false,error:'Önce gizli parşömeni okuyun.'};
       const rawLevels = Array.isArray(payload.levels) ? payload.levels : [];
       if (rawLevels.length !== 3) {
         return { ok: false, error: 'Üç vana seviyesi de ayarlanmalıdır.', sound: 'error' };
@@ -503,6 +506,7 @@ export function applyPuzzleAction(room, player, roomId, action, payload = {}) {
       if (solved.bookshelf) {
         return { ok: false, error: 'Gizli bölme zaten açıldı.', sound: 'error' };
       }
+      if(!solved.rustedChest)return {ok:false,error:'Önce paslı sandığı açın.'};
       const books = Array.isArray(payload.books) ? payload.books : [];
       if (books.length !== 4 || !arraysEqual(books, puzzles.bookOrder)) {
         return {
@@ -542,6 +546,7 @@ export function applyPuzzleAction(room, player, roomId, action, payload = {}) {
           sound: 'error',
         };
       }
+      if(!solved.valves)return {ok:false,error:'Önce vanaları dengeleyin.'};
       const hour = Number(payload.hour);
       const minute = Number(payload.minute);
       if (
@@ -637,6 +642,8 @@ export function applyPuzzleAction(room, player, roomId, action, payload = {}) {
           sound: 'error',
         };
       }
+      if(!solved.bookshelf || !solved.clock || room.locks.some(l=>!l.done))
+        return {ok:false,error:'Önce iki şifre parçasını bulun ve yeni kanatlardaki tüm kilitleri açın.'};
       const code = String(payload.code ?? '').trim();
       if (code !== puzzles.finalCode) {
         return {
@@ -729,7 +736,6 @@ export function computeProgressiveHint(room, rawTier = 1) {
   const { solved, puzzles, roomInventories, gateProgress } = room;
 
   if (!solved.safe) {
-    const answer = puzzles.safeSymbols.map((s) => SYMBOL_LABELS[s]).join(' → ');
     return {
       stepKey: 'safe',
       tier,
@@ -739,7 +745,7 @@ export function computeProgressiveHint(room, rawTier = 1) {
           ? 'Kütüphane duvarındaki kadim simgeler, başka bir odadaki çelik mekanizmanın anahtarı olabilir.'
           : tier === 2
             ? 'Kütüphanedeki duvar sembollerini soldan sağa not edin ve Çalışma Odasındaki pirinç kasa kadranına aynı sırayla girin.'
-            : `Çalışma Odası kasa şifresi: ${answer}.`,
+            : 'Kütüphane: Taş Kabartma’daki dört işareti not defterine ekleyin. Kasada soldan sağa eşleyin.',
     };
   }
 
@@ -762,7 +768,6 @@ export function computeProgressiveHint(room, rawTier = 1) {
   }
 
   if (!solved.alembic) {
-    const answer = puzzles.potionRecipe.map((p) => POTION_LABELS[p]).join(' → ');
     return {
       stepKey: 'alembic',
       tier,
@@ -772,7 +777,7 @@ export function computeProgressiveHint(room, rawTier = 1) {
           ? 'Parşömende beliren renk sırası, imbikte damıtılacak doğru karışımı gösteriyor.'
           : tier === 2
             ? 'Laboratuvardaki imbik panelinde şişeleri parşömendeki sırayla seçip damıtın.'
-            : `Doğru iksir sırası: ${answer}.`,
+            : 'Parşömendeki renklerin ilkinden başlayın; imbikte her renkten bir şişe seçin.',
     };
   }
 
@@ -795,7 +800,6 @@ export function computeProgressiveHint(room, rawTier = 1) {
   }
 
   if (!solved.valves) {
-    const answer = puzzles.valveTargets.join(' - ');
     return {
       stepKey: 'valves',
       tier,
@@ -805,12 +809,11 @@ export function computeProgressiveHint(room, rawTier = 1) {
           ? 'Laboratuvardaki parşömende borulara ve seviyelere dair çizimler yer alıyor.'
           : tier === 2
             ? 'Laboratuvarda görünen üç vana değerini Mahzendeki buhar vanalarına aynı sırayla uygulayın.'
-            : `Mahzen vana basınç değerleri: ${answer}.`,
+            : 'Parşömendeki ilk değer soldaki vanaya, ikinci ortadakine, sonuncu sağdakine ait.',
     };
   }
 
   if (!solved.bookshelf) {
-    const answer = puzzles.bookOrder.map((b) => BOOK_LABELS[b]).join(' → ');
     return {
       stepKey: 'bookshelf',
       tier,
@@ -820,7 +823,7 @@ export function computeProgressiveHint(room, rawTier = 1) {
           ? 'Mahzendeki sandıktan çıkan not, Kütüphanedeki ciltlerle ilgili olmalı.'
           : tier === 2
             ? 'Mahzende açığa çıkan kitap sıralamasını Kütüphanedeki kitaplıkta aynı sırayla çekin.'
-            : `Kitaplık sıralaması: ${answer}.`,
+            : 'Sandığın içindeki notu paylaşın; kitaplıkta renkleri notun ilk satırından itibaren seçin.',
     };
   }
 
@@ -838,7 +841,7 @@ export function computeProgressiveHint(room, rawTier = 1) {
           ? 'Mahzende gaz lambasının aydınlattığı kabartma, zamanı gösteriyor olabilir.'
           : tier === 2
             ? 'Saat Anahtarını Çalışma Odasında kullanarak saati Mahzende görünen zamana ayarlayın.'
-            : `Sarkaçlı saati ${formatClock(puzzles.clockTime)} zamanına ayarlayın.`,
+            : 'Mahzen vana panelindeki saati okuyun. Kısa kol saati, uzun kol beş dakikalık adımları gösterir.',
     };
   }
 
@@ -868,6 +871,12 @@ export function computeProgressiveHint(room, rawTier = 1) {
     }
   }
 
+  const pending=room.locks.find(l=>!l.done);
+  if(pending)return {
+    stepKey:pending.id,tier,title:pending.title,
+    message:tier===1?'Yeni kanatlarda hâlâ kapalı kilitler var.':
+      ROOM_META[pending.source].name+' kayıtlarını '+ROOM_META[pending.target].name+' odasına iletin.'+(tier===3?' Aynı adlı kaydı not defterine iğneleyin. Kilidin kuralını bu dört değere uygulayın. Baştaki sıfırları koruyun.':'')
+  };
   return {
     stepKey: 'exit_gate',
     tier,
@@ -877,6 +886,6 @@ export function computeProgressiveHint(room, rawTier = 1) {
         ? 'İki farklı odada ortaya çıkan ikişer haneli sayıları birleştirin.'
         : tier === 2
           ? 'Kütüphanedeki ilk iki hane ile Çalışma Odasındaki son iki haneyi sırayla birleştirip çıkış kapısına girin.'
-          : `Büyük Çıkış Kapısı şifresi: ${puzzles.finalCode} (Kütüphane: ${puzzles.finalCodePart1}, Çalışma Odası: ${puzzles.finalCodePart2}).`,
+          : 'Kitaplık ve saat panellerindeki iki parçayı, önce kitaplık gelecek biçimde yan yana yazın.',
   };
 }

@@ -23,6 +23,31 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+it('keeps alibis shared, culprit private and evidence restricted to assigned rooms',()=>{
+  const rm = new RoomManager({rng:createSeededRng(81)});
+  try {
+    const {room,player}=rm.createRoom({nickname:'Aylin',mode:'coop'});
+    const code=room.code;
+    const other=rm.joinRoom(code,{nickname:'Bora'}).player;
+    rm.startGame(code,player.id);
+    const view=()=>rm.getClientState(code,other.id).mystery;
+    assert.deepEqual(view(),{answer:null,found:{}});
+    assert.equal(rm.investigate(code,player.id,{roomId:'study',face:3}).ok,false);
+    assert.equal(rm.investigate(code,player.id,{suspect:room.mystery.culprit}).ok,false);
+    ROOM_IDS.slice(0,4).forEach((roomId,i)=>{
+      const id=i%2?other.id:player.id;
+      assert.equal(rm.investigate(code,id,{roomId,face:room.mystery.faces[i]}).ok,true);
+    });
+    assert.equal(new Set(Object.values(view().found)).size,4);
+    assert.equal(rm.investigate(code,other.id,{suspect:(room.mystery.culprit+1)%5}).ok,false);
+    assert.equal(view().answer,null);
+    rm.investigate(code,player.id,{suspect:room.mystery.culprit});
+    assert.equal(view().answer,room.mystery.culprit);
+    rm.resetSessionFields(room);
+    assert.deepEqual(view(),{answer:null,found:{}});
+  }finally{rm.destroy()}
+});
+
 describe('Puzzle generation & room assignment', () => {
   it('generates valid randomized solvable puzzles', () => {
     const puzzles = generateSessionPuzzles(createSeededRng(123));
@@ -64,19 +89,19 @@ describe('Puzzle generation & room assignment', () => {
       p0: [...ROOM_IDS],
     });
     assert.deepEqual(assignRoomsForPlayers(p.slice(0, 2), 'coop'), {
-      p0: ['library', 'conservatory'],
-      p1: ['study', 'cellar'],
+      p0: ['library', 'conservatory','observatory','gallery'],
+      p1: ['study', 'cellar','music','workshop'],
     });
     assert.deepEqual(assignRoomsForPlayers(p.slice(0, 3), 'coop'), {
-      p0: ['library'],
-      p1: ['study'],
-      p2: ['conservatory', 'cellar'],
+      p0: ['library','conservatory','observatory'],
+      p1: ['study','cellar','music'],
+      p2: ['gallery','workshop'],
     });
     assert.deepEqual(assignRoomsForPlayers(p, 'coop'), {
-      p0: ['library'],
-      p1: ['study'],
-      p2: ['conservatory'],
-      p3: ['cellar'],
+      p0: ['library','observatory'],
+      p1: ['study','music'],
+      p2: ['conservatory','gallery'],
+      p3: ['cellar','workshop'],
     });
   });
 
@@ -109,8 +134,8 @@ describe('Asymmetric clue isolation & validation', () => {
 
       assert.equal('puzzles' in wingAState, false);
       assert.equal('puzzles' in wingBState, false);
-      assert.deepEqual(wingAState.accessibleRooms, ['library', 'conservatory']);
-      assert.deepEqual(wingBState.accessibleRooms, ['study', 'cellar']);
+      assert.deepEqual(wingAState.accessibleRooms, ['library', 'conservatory','observatory','gallery']);
+      assert.deepEqual(wingBState.accessibleRooms, ['study', 'cellar','music','workshop']);
       assert.deepEqual(wingAState.clues.wallSymbols, created.room.puzzles.safeSymbols);
       assert.equal('wallSymbols' in wingBState.clues, false);
       assert.equal(wingBState.clues.wallSymbols, undefined);
@@ -176,7 +201,8 @@ describe('Asymmetric clue isolation & validation', () => {
       assert.equal(missingKey.ok, false);
       assert.match(missingKey.error, /Saat Anahtarı/);
 
-      // Emergency switch unlocks all rooms for host-triggered recovery
+      assert.equal(rm.toggleEmergencySwitch(code,pA,true).ok,false);
+      rm.disconnectPlayer(code,pB);
       const toggled = rm.toggleEmergencySwitch(code, pA, true);
       assert.equal(toggled.ok, true);
       const wingAState = rm.getClientState(code, pA);
@@ -357,10 +383,16 @@ describe('End-to-end co-op playthrough & progressive hints', () => {
         assert.equal(res.ok, true, `insert ${itemId} failed: ${res.error}`);
       }
 
-      // Final hint gives exact 4-digit code at tier 3
+      assert.equal(rm.handlePuzzleAction(code,pB,{roomId:'cellar',action:'gate_submit_code',payload:{code:puzzles.finalCode}}).ok,false);
+      assert.equal(computeProgressiveHint(room,3).stepKey,'seal0');
+      for(const lock of room.locks){
+        const who=room.players.find(p=>p.assignedRooms.includes(lock.target));
+        assert.ok(rm.handlePuzzleAction(code,who.id,{roomId:lock.target,action:'solve_seal',payload:{id:lock.id,code:lock.answer}}).ok);
+      }
+      // Tier three now explains the method, not the answer.
       const finalHint = computeProgressiveHint(room, 3);
       assert.equal(finalHint.stepKey, 'exit_gate');
-      assert.ok(finalHint.message.includes(puzzles.finalCode));
+      assert.ok(!finalHint.message.includes(puzzles.finalCode));
 
       // Notebook & chat bounds work
       assert.ok(
