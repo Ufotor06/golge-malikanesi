@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import {CaseFile} from './CaseFile';
 import { ItemBadgeIcon } from '../lib/symbols';
 import {
   ROOM_ORDER,
@@ -232,6 +233,7 @@ export const RoomViewport: React.FC<GameTopBarProps> = ({
 };
 
 interface RoomSceneProps {
+  inspect:(data:Record<string,unknown>)=>void;
   state: GameStateSnapshot;
   activeRoom: RoomId;
   onSelectRoom: (roomId: RoomId) => void;
@@ -240,6 +242,7 @@ interface RoomSceneProps {
 }
 
 export const RoomScene: React.FC<RoomSceneProps> = ({
+  inspect,
   state,
   activeRoom,
   onSelectRoom,
@@ -300,14 +303,22 @@ export const RoomScene: React.FC<RoomSceneProps> = ({
         )}
       </div>
 
-      <div id="room-viewport" className="viewport-frame">
+      <div id="room-viewport" className="viewport-frame" key={activeRoom}
+        onPointerMove={e=>{
+          const el=e.currentTarget,r=el.getBoundingClientRect();
+          const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+          el.style.setProperty('--beam',x*100+'% '+y*100+'%');
+          el.style.setProperty('--tilt','perspective(900px) rotateY('+((x-.5)*-3)+'deg) rotateX('+((y-.5)*3)+'deg) scale(1.04)');
+        }} onPointerLeave={e=>e.currentTarget.removeAttribute('style')}>
         <img
-          src={roomMeta.image}
+          src={roomMeta.image.replace(/^\//,'')}
           alt={`${roomMeta.name} — ${roomMeta.subtitle}`}
           className="viewport-image"
           draggable={false}
         />
         <div className="viewport-vignette" />
+        <div className="motes" aria-hidden>{Array.from({length:30},(_,i)=><i key={i} style={{left:(i*23.6%100)+'%',top:(i*43.1%100)+'%',animationDelay:-i*.73+'s'}}/>)}</div>
+        {state.mystery && <CaseFile room={activeRoom} mystery={state.mystery} inspect={inspect}/>}
         <div className="viewport-room-caption">
           <h2>{roomMeta.name}</h2>
           <p>{roomMeta.subtitle}</p>

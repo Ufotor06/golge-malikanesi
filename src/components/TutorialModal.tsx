@@ -89,7 +89,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
             <div className="tutorial-visual-stage tutorial-split-visual">
               <div className="tutorial-split-pane">
                 <img
-                  src="/images/room_library.png"
+                  src="./images/room_library.png"
                   alt="Kütüphane — Duvar sembolleri"
                   className="tutorial-stage-img"
                 />
@@ -109,7 +109,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
 
               <div className="tutorial-split-pane">
                 <img
-                  src="/images/room_study.png"
+                  src="./images/room_study.png"
                   alt="Çalışma Odası — Pirinç kasa"
                   className="tutorial-stage-img"
                 />
@@ -149,7 +149,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
           <>
             <div className="tutorial-visual-stage">
               <img
-                src="/images/room_conservatory.png"
+                src="./images/room_conservatory.png"
                 alt="Laboratuvar — Etkileşimli bulmaca noktaları"
                 className="tutorial-stage-img"
               />
@@ -197,7 +197,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
           <>
             <div className="tutorial-visual-stage">
               <img
-                src="/images/guide_ventilation.png"
+                src="./images/guide_ventilation.png"
                 alt="Pirinç havalandırma kapağı ve eşya kapsülü"
                 className="tutorial-stage-img"
               />
@@ -230,7 +230,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
           <>
             <div className="tutorial-visual-stage">
               <img
-                src="/images/guide_notebook.png"
+                src="./images/guide_notebook.png"
                 alt="Simya sembollü dedektif not defteri ve gaz lambası"
                 className="tutorial-stage-img"
               />
@@ -266,7 +266,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
           <>
             <div className="tutorial-visual-stage">
               <img
-                src="/images/room_cellar.png"
+                src="./images/room_cellar.png"
                 alt="Mahzen — Buhar vanaları, paslı sandık ve büyük çıkış kapısı"
                 className="tutorial-stage-img"
               />

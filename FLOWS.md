@@ -1,0 +1,1 @@
+Verify solo creation and room changes, timed lobby and code join, host start, room permissions, chat, clue modal, vent, guide, sound, exit, victory chain. Check animated menu desktop/mobile, shared evidence across four clients, refusal of fifth, reset, and hosted connection.

@@ -1,0 +1,60 @@
+.night{min-height:100svh;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;background:#060d11;color:#f6e8c9;font-family:'Plus Jakarta Sans',sans-serif}
+.sky,.storm,.night:before{position:absolute;inset:-1%;pointer-events:none;z-index:-2}
+.sky{background:url('/images/manor.webp') center center/cover;transform:translateX(var(--drift,0px));transition:transform 1s ease-out}
+.night:before{content:"";z-index:-1;background:linear-gradient(90deg,#03090ec9,rgba(4,11,15,.67) 27%,transparent 58%),linear-gradient(transparent 73%,#03060966)}
+.storm i{position:absolute;height:30px;width:1px;background:linear-gradient(transparent,#cbecff40);animation:rain 1s linear infinite}
+@keyframes rain{from{transform:translateY(-50px) rotate(12deg)}to{transform:translate(-20vh,110vh) rotate(12deg)}}
+.night button{display:flex;align-items:center;justify-content:center;color:inherit;background:none;border:0;cursor:pointer;gap:10px;padding:0;transition:.2s}
+.night button:hover{color:#ffd991;filter:brightness(1.16)}
+.night button svg{width:21px;height:21px;stroke-width:1.6}
+.night header{position:absolute;top:clamp(16px,4vh,46px);right:3.4%;left:3.4%;display:flex;gap:12px;align-items:center}
+.night header span{display:flex;align-items:center;gap:10px;margin-right:auto;color:#e2e6dd;font-size:13px}
+.night header button{border:1px solid #dcb77477;background:#091012aa;width:44px;height:44px;border-radius:50%}
+.titlemenu{width:clamp(400px,38vw,670px);margin:90px 0 66px 5%;text-align:center}
+.filigree,.legend{display:flex;align-items:center;justify-content:center;gap:16px;color:#eac082}
+.filigree:before,.filigree:after{content:"";width:25%;height:1px;background:linear-gradient(90deg,transparent,#dfb771)}
+.filigree:after{transform:rotate(180deg)}
+.titlemenu h1{font:600 clamp(76px,7.4vw,134px)/1 Cinzel,Georgia,serif;margin:18px 0;letter-spacing:.055em;color:#fff2d2;background:linear-gradient(#fffae9,#f8dfae 68%,#c69351);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 7px #000)}
+.titlemenu h1 span{display:block;font-size:.59em;letter-spacing:.053em;margin-top:5px}
+.legend{font-size:clamp(11px,.88vw,15px);font-weight:600;letter-spacing:.19em;gap:13px}
+.legend b{width:5px;height:5px;background:#d8ac66;transform:rotate(45deg)}
+.night nav{width:78%;margin:clamp(28px,5.5vh,64px) auto 0;display:grid;gap:13px}
+.night nav button{position:relative;justify-content:start;font-size:17px;font-weight:600;height:clamp(53px,7.2vh,70px);padding:0 7%;gap:18px;background:linear-gradient(100deg,#101c21eb,#0c1519dc);border:1px solid #c69f62a8;border-radius:5px;box-shadow:0 4px 16px #0005}
+.night nav button:first-child{background:linear-gradient(110deg,#f2d699,#d7a75e);color:#241a0d;border-color:#ffe2ac;outline:1px solid #7350277d;outline-offset:-5px}
+.night nav svg:last-child{margin-left:auto;width:17px}
+.night nav button:not(:first-child) svg,.night footer svg{color:#e3ba78}
+.night nav button:hover{transform:translateX(4px);border-color:#ffe5b0}
+.night footer{display:flex;justify-content:center;margin-top:30px}
+.night footer button{font-size:13px;padding:0 16px}
+.night footer button+button{border-left:1px solid #e1b87666}
+.night footer svg{width:17px}
+.lobby-page{background-image:linear-gradient(#040d14aa,#071115e6),url('/images/manor.webp')}
+.lobby-page .lobby-panel{display:block;max-width:580px}
+.lobby-nickname-bar{margin-top:16px}
+@media(max-width:760px){
+ .titlemenu{margin:100px auto 42px;width:min(94%,440px)}
+ .titlemenu h1{font-size:min(19.5vw,84px)}
+ .night:before{background:linear-gradient(#01070c44,#04101ac9 43%,#03090ede)}
+ .sky{background-position:68% center}
+ .night nav{width:89%}
+ .night footer button{padding:0 10px;font-size:12px}
+ .legend{letter-spacing:.12em;gap:8px}
+}
+@media(prefers-reduced-motion:reduce){.storm{display:none}.sky{transform:none}}
+.viewport-image{transform:var(--tilt,scale(1.04));transition:transform .48s ease-out;animation:enterRoom .65s ease-out}
+@keyframes enterRoom{from{opacity:.25;transform:scale(1.16)}}
+.viewport-vignette{background:radial-gradient(circle at var(--beam,50% 50%),#ffe4ab26,transparent 28%,#02081150 78%)}
+.motes{position:absolute;inset:0;pointer-events:none}
+.motes i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffe6a4;box-shadow:0 0 6px #ffc66c;animation:floatDust 6s ease-in-out infinite}
+@keyframes floatDust{0%,100%{opacity:0}50%{opacity:.7;transform:translate(15px,-40px)}}
+.btn.evidence{position:absolute;right:2%;top:4%;background:#0a141de8;border-color:#e0b467;color:#ffdd9d;padding:8px 12px;font-size:13px}
+.dossier{width:min(500px,96vw);max-height:90dvh;overflow:auto;background:radial-gradient(ellipse at top,#22353c,#0a1015);padding:24px;border:1px solid #be9555;color:#f6e8cf;text-align:center;font-size:14px;border-radius:8px}
+.dossier h2,.dossier h3{font-family:Cinzel,serif;color:#efce94;margin:12px 0}
+.dossier small{display:block;text-align:left;letter-spacing:.17em;color:#efce94;margin:10px 0 28px}
+.dossier blockquote{margin:12px 0;padding:8px 14px;border-left:2px solid #dfb779;text-align:left;background:#ffffff09}
+.inspect{display:flex;align-items:center;justify-content:space-evenly;margin:14px auto}
+.stage{perspective:580px;touch-action:none;cursor:grab;padding:40px 22px;user-select:none}
+.casket{width:112px;height:112px;transform-style:preserve-3d;transition:transform .45s}
+.casket div{position:absolute;inset:0;display:grid;place-items:center;border:4px ridge #c49953;outline:1px solid #d9b577;outline-offset:-11px;color:#ffdf93;background:radial-gradient(circle,#634228,#251611 57%,#714c2b);box-shadow:inset 0 0 15px #000;backface-visibility:hidden}
+@media(prefers-reduced-motion:reduce){.viewport-image{transform:none;animation:none}.motes{display:none}.casket{transition:none}}
+@media(max-width:620px){.viewport-room-caption{display:none}.btn.evidence{font-size:12px;padding:4px 7px}.dossier{padding:14px}.inspect button{padding:6px}}

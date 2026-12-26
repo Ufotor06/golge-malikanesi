@@ -431,6 +431,15 @@ function handleMessage(ws, raw) {
       return;
     }
 
+    case 'case:inspect': {
+      const meta = requireSession(ws);
+      if (!meta) return;
+      const result=roomManager.investigate(meta.roomCode,meta.playerId,data);
+      if(!result.ok) return sendJson(ws,{type:'error',message:result.error});
+      broadcastRoomState(result.room);
+      broadcastRoomEvent(meta.roomCode,{type:'sound',sound:'unlock'});
+      return;
+    }
     case 'chat:send': {
       const meta = requireSession(ws);
       if (!meta) return;

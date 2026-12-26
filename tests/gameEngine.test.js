@@ -23,6 +23,31 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+it('keeps alibis shared, culprit private and evidence restricted to assigned rooms',()=>{
+  const rm = new RoomManager({rng:createSeededRng(81)});
+  try {
+    const {room,player}=rm.createRoom({nickname:'Aylin',mode:'coop'});
+    const code=room.code;
+    const other=rm.joinRoom(code,{nickname:'Bora'}).player;
+    rm.startGame(code,player.id);
+    const view=()=>rm.getClientState(code,other.id).mystery;
+    assert.deepEqual(view(),{answer:null,found:{}});
+    assert.equal(rm.investigate(code,player.id,{roomId:'study',face:3}).ok,false);
+    assert.equal(rm.investigate(code,player.id,{suspect:room.mystery.culprit}).ok,false);
+    ROOM_IDS.forEach((roomId,i)=>{
+      const id=i%2?other.id:player.id;
+      assert.equal(rm.investigate(code,id,{roomId,face:[2,3,1,2][i]}).ok,true);
+    });
+    assert.equal(new Set(Object.values(view().found)).size,4);
+    assert.equal(rm.investigate(code,other.id,{suspect:(room.mystery.culprit+1)%5}).ok,false);
+    assert.equal(view().answer,null);
+    rm.investigate(code,player.id,{suspect:room.mystery.culprit});
+    assert.equal(view().answer,room.mystery.culprit);
+    rm.resetSessionFields(room);
+    assert.deepEqual(view(),{answer:null,found:{}});
+  }finally{rm.destroy()}
+});
+
 describe('Puzzle generation & room assignment', () => {
   it('generates valid randomized solvable puzzles', () => {
     const puzzles = generateSessionPuzzles(createSeededRng(123));

@@ -17,6 +17,13 @@ import {
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_PLAYERS = 4;
+const alibis = [
+  'Saat 23.00’te keman çalan kişi balo salonunda sahnedeydi.',
+  'Beyaz önlüklü misafir saat 23.00’te yaralı seyisi tedavi ediyordu.',
+  'Saat 23.00’te bahçede gül budayan kişiyi bekçi gördü.',
+  'Saat 23.00’te mutfakta ekmek yoğuran kişinin iki tanığı var.',
+  'Saat 23.00’te tuvaline son fırça darbesini vuran kişi atölyedeydi.'
+];
 const MAX_NOTEBOOK_ENTRIES = 50;
 const MAX_CHAT_ENTRIES = 100;
 const DEFAULT_VENT_DELAY_MS = 1200;
@@ -380,6 +387,9 @@ export class RoomManager {
     const now = Date.now();
     room.puzzles = generateSessionPuzzles(this.rng);
     room.solved = createInitialSolvedState();
+    const deck = [0,1,2,3,4];
+    room.mystery = { found: {}, solved: false, order: ROOM_IDS.map(() =>
+      deck.splice(Math.floor(this.rng()*deck.length),1)[0]) , culprit: deck[0] };
     room.gateProgress = createInitialGateProgress();
     room.roomInventories = createInitialRoomInventories();
     room.ventInbox = createInitialRoomInventories();
@@ -715,6 +725,31 @@ export class RoomManager {
     return { ok: true, room, entry };
   }
 
+  investigate(code, playerId, { roomId, face, suspect }) {
+    const room = this.getRoom(code);
+    const player = room?.players.find(p=>p.id===playerId);
+    if (!player || room.status!=='playing') return {ok:false,error:'Vaka açık değil.'};
+    const m = room.mystery;
+    if (m.solved) return {ok:true,room};
+    if (suspect !== undefined) {
+      if(Object.keys(m.found).length!==4) return {ok:false,error:'Dört ifade de gerekli.'};
+      if(suspect!==m.culprit) return {ok:false,error:'Bu kişinin mazereti var. İfadeleri tekrar oku.'};
+      m.solved=true;
+      this.addSystemMessage(room,player.nickname+' kayıp mühür vakasını çözdü!');
+    } else {
+      const index=ROOM_IDS.indexOf(roomId);
+      if(index<0 || !getEffectiveAccessibleRooms(room,player).includes(roomId))
+        return {ok:false,error:'Bu oda başka bir dedektifte.'};
+      if(face!==[2,3,1,2][index]) return {ok:false,error:'Mühür açılmadı. Başka bir simge dene.'};
+      if(!m.found[roomId]){
+        m.found[roomId]=alibis[m.order[index]];
+        this.addSystemMessage(room,player.nickname+' bir tanık ifadesi buldu: '+m.found[roomId]);
+      }
+    }
+    this.touch(room);
+    return {ok:true,room};
+  }
+
   sendChatMessage(code, playerId, { text, symbols } = {}) {
     const room = this.getRoom(code);
     if (!room) {
@@ -895,6 +930,7 @@ export class RoomManager {
       roomMeta: ROOM_META,
       itemsMeta: ITEMS,
       solved: { ...room.solved },
+      mystery:room.mystery && {found:{...room.mystery.found},answer:room.mystery.solved?room.mystery.culprit:null},
       gateProgress: {
         crestsInserted: [...room.gateProgress.crestsInserted],
         handleAttached: room.gateProgress.handleAttached,

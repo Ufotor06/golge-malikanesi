@@ -85,6 +85,12 @@ export class ManorWsClient {
   }
 
   private buildUrl(): string {
+    const base = (window as any).__WS_BASE__;
+    if(base && !base.startsWith('__PORT_')){
+      const url = new URL(base.replace(/^\//,'').replace(/\/$/,'')+'/ws', document.baseURI);
+      url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      return url.href;
+    }
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${proto}//${window.location.host}/ws`;
   }

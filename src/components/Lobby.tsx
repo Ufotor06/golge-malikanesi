@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import {Entrance} from './Entrance';
 import {
   DIFFICULTY_META,
   type DifficultyKey,
@@ -47,6 +48,7 @@ export const Lobby: React.FC<LobbyProps> = ({
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyKey>('standard');
   const [joinCode, setJoinCode] = useState('');
   const [copied, setCopied] = useState(false);
+  const [page,setPage]=useState<'home'|'join'|'create'>('home');
 
   const handleCopyCode = async () => {
     if (!state?.roomCode) return;
@@ -73,6 +75,10 @@ export const Lobby: React.FC<LobbyProps> = ({
   };
 
   const inWaitingRoom = Boolean(state && state.status === 'lobby');
+  if(!inWaitingRoom && page==='home') return <Entrance {...{connected,muted,onToggleMute,onOpenGuide,onOpenLeaderboard}} choose={mode=>{
+    if(mode!=='join')setSelectedMode(mode);
+    setPage(mode==='join'?'join':'create');
+  }}/>;
 
   return (
     <div className="lobby-page">
@@ -120,14 +126,7 @@ export const Lobby: React.FC<LobbyProps> = ({
 
       {!inWaitingRoom ? (
         <>
-          <section className="lobby-hero">
-            <span className="lobby-year">Kilitli Malikanenin Arşivi • 1894</span>
-            <h1 className="lobby-title">Gölge Malikanesi</h1>
-            <p className="lobby-subtitle">
-              Dört mühürlü oda, duvarlara gizlenmiş simya ipuçları ve paslı pirinç
-              havalandırma kanalları. Şafak sökmeden ekibinle sırları çöz ve dışarı çık.
-            </p>
-          </section>
+          <button className="btn" onClick={()=>setPage('home')}>‹ Ana menü</button>
 
           <div className="lobby-nickname-bar">
             <label htmlFor="input-nickname">Takma Adınız</label>
@@ -155,7 +154,7 @@ export const Lobby: React.FC<LobbyProps> = ({
           </div>
 
           <main className="lobby-panel">
-            <form id="form-create-room" className="lobby-card" onSubmit={handleCreateSubmit}>
+            {page==='create' && <form id="form-create-room" className="lobby-card" onSubmit={handleCreateSubmit}>
               <div className="lobby-card-header">
                 <h2 className="lobby-card-title">Yeni Oda Kur</h2>
                 <span className="wax-badge">1–4 Oyuncu</span>
@@ -218,9 +217,9 @@ export const Lobby: React.FC<LobbyProps> = ({
               >
                 Malikane Odası Oluştur
               </button>
-            </form>
+            </form>}
 
-            <form id="form-join-room" className="lobby-card" onSubmit={handleJoinSubmit}>
+            {page==='join' && <form id="form-join-room" className="lobby-card" onSubmit={handleJoinSubmit}>
               <div className="lobby-card-header">
                 <h2 className="lobby-card-title">Odaya Katıl</h2>
                 <span className="verdigris-badge">6 Haneli Kod</span>
@@ -261,7 +260,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                   Odaya Bağlan
                 </button>
               </div>
-            </form>
+            </form>}
           </main>
         </>
       ) : (

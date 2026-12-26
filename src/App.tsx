@@ -8,7 +8,6 @@ import { RoomScene, RoomViewport } from './components/RoomViewport';
 import { SidePanel } from './components/SidePanel';
 import {
   TutorialModal,
-  hasSeenTutorial,
   markTutorialSeen,
 } from './components/TutorialModal';
 import { VentilationModal } from './components/VentilationModal';
@@ -53,7 +52,7 @@ export const App: React.FC = () => {
   const [ventOpen, setVentOpen] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
-  const [guideOpen, setGuideOpen] = useState<boolean>(() => !hasSeenTutorial());
+  const [guideOpen, setGuideOpen] = useState(false);
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
   const [mobileTab, setMobileTab] = useState<'room' | 'side'>('room');
@@ -314,6 +313,7 @@ export const App: React.FC = () => {
             <div className={`game-workspace ${panelOpen ? '' : 'panel-collapsed'}`}>
               <main className={`game-main ${mobileTab !== 'room' ? 'mobile-hidden' : ''}`}>
                 <RoomScene
+                  inspect={data=>clientRef.current?.send('case:inspect',data)}
                   state={state}
                   activeRoom={activeRoom}
                   onSelectRoom={(rid) => {

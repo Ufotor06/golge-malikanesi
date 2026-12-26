@@ -157,6 +157,7 @@ export interface HintPayload {
 }
 
 export interface GameStateSnapshot {
+  mystery?:{found:Partial<Record<RoomId,string>>,answer:number|null};
   roomCode: string;
   status: GameStatus;
   mode: GameMode;
