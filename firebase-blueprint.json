@@ -48,19 +48,19 @@
           "type": "integer",
           "description": "Elapsed completion time in seconds.",
           "minimum": 10,
-          "maximum": 7200
+          "maximum": 86400
         },
         "timeLimitSeconds": {
           "type": "integer",
           "description": "Configured countdown time limit in seconds (0 for endless mode).",
           "minimum": 0,
-          "maximum": 3600
+          "maximum": 10800
         },
         "hintsUsed": {
           "type": "integer",
           "description": "Number of hints used during the escape run.",
           "minimum": 0,
-          "maximum": 20
+          "maximum": 128
         },
         "itemsTransferred": {
           "type": "integer",

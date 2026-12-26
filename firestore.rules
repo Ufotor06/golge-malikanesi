@@ -13,9 +13,9 @@ rules_version = '2';
 //     - playerCount: int (1..4, == playerNames.size(), immutable)
 //     - mode: string ('solo' | 'coop', immutable)
 //     - difficulty: string ('hard' | 'standard' | 'relaxed' | 'endless', immutable)
-//     - durationSeconds: int (10..7200, immutable)
-//     - timeLimitSeconds: int (0..3600, immutable)
-//     - hintsUsed: int (0..20, immutable)
+//     - durationSeconds: int (10..86400, immutable)
+//     - timeLimitSeconds: int (0..10800, immutable)
+//     - hintsUsed: int (0..128, immutable)
 //     - itemsTransferred: int (0..100, immutable)
 //     - isPublic: bool (mutable by owner)
 //     - completedAt: timestamp (== request.time on create, immutable)
@@ -124,13 +124,13 @@ service cloud.firestore {
         && data.difficulty in ['hard', 'standard', 'relaxed', 'endless']
         && data.durationSeconds is int
         && data.durationSeconds >= 10
-        && data.durationSeconds <= 7200
+        && data.durationSeconds <= 86400
         && data.timeLimitSeconds is int
         && data.timeLimitSeconds >= 0
-        && data.timeLimitSeconds <= 3600
+        && data.timeLimitSeconds <= 10800
         && data.hintsUsed is int
         && data.hintsUsed >= 0
-        && data.hintsUsed <= 20
+        && data.hintsUsed <= 128
         && data.itemsTransferred is int
         && data.itemsTransferred <= 100
         && data.itemsTransferred >= 0

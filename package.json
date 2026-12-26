@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "start": "node server.js",
-    "test": "node --test tests/gameEngine.test.js",
+    "test": "node --test",
     "lint:rules": "eslint firestore.rules"
   },
   "dependencies": {

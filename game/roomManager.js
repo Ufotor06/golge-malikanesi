@@ -1,8 +1,9 @@
+import {createLocks,projectLocks} from './wing.js';
 import crypto from 'node:crypto';
 import {
   DIFFICULTY_SECONDS,
   ITEMS,
-  ROOM_IDS,
+  ROOM_IDS, ORIGINAL_ROOMS,
   ROOM_META,
   SYMBOL_IDS,
   applyPuzzleAction,
@@ -16,6 +17,12 @@ import {
 } from './puzzles.js';
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const riddles=[
+  'Gündüz gölgeleri uzatıp kısaltırım. Gözlerini benden sakın.',
+  'Kendi ışığım yok, geceleri Güneş’ten ödünç alırım.',
+  'Bir zamanlar kanadım vardı. Şimdi mürekkeple iz bırakırım.',
+  'İki kolum var, hiçbir şeyi tutamam. Durursam vakti unutursun.'
+];
 const MAX_PLAYERS = 4;
 const alibis = [
   'Saat 23.00’te keman çalan kişi balo salonunda sahnedeydi.',
@@ -145,7 +152,7 @@ export class RoomManager {
     return entry;
   }
 
-  createRoom({ nickname, mode = 'coop', difficulty = 'standard', playerId } = {}) {
+  createRoom({ nickname, mode = 'coop', difficulty = 'standard' } = {}) {
     const cleanName = sanitizeText(nickname, 24);
     if (!cleanName) {
       return { ok: false, error: 'Lütfen bir takma ad girin.' };
@@ -154,11 +161,12 @@ export class RoomManager {
     const safeMode = VALID_MODES.includes(mode) ? mode : 'coop';
     const safeDifficulty = VALID_DIFFICULTIES.includes(difficulty) ? difficulty : 'standard';
     const code = this.generateRoomCode();
-    const id = playerId ? sanitizeText(playerId, 64) : crypto.randomUUID();
+    const id = crypto.randomUUID();
     const now = Date.now();
 
     const hostPlayer = {
       id,
+      resumeToken: crypto.randomUUID(),
       nickname: cleanName,
       isHost: true,
       connected: true,
@@ -204,7 +212,7 @@ export class RoomManager {
     return { ok: true, room, player: hostPlayer };
   }
 
-  joinRoom(code, { nickname, playerId } = {}) {
+  joinRoom(code, { nickname, playerId, resumeToken } = {}) {
     const room = this.getRoom(code);
     if (!room) {
       return { ok: false, error: 'Oda bulunamadı. 6 haneli kodu kontrol edin.' };
@@ -217,8 +225,11 @@ export class RoomManager {
 
     if (requestedId) {
       const existing = room.players.find((p) => p.id === requestedId);
+      if (!existing || !resumeToken || resumeToken!==existing.resumeToken)
+        return {ok:false,error:'Oturum doğrulanamadı.'};
       if (existing) {
         existing.connected = true;
+        if(room.players.every(p=>p.connected))room.emergencySwitch=false;
         existing.lastSeenAt = now;
         if (cleanName) {
           existing.nickname = cleanName;
@@ -242,9 +253,10 @@ export class RoomManager {
       return { ok: false, error: 'Bu oda dolu (en fazla 4 oyuncu katılabilir).' };
     }
 
-    const id = requestedId || crypto.randomUUID();
+    const id = crypto.randomUUID();
     const player = {
       id,
+      resumeToken: crypto.randomUUID(),
       nickname: cleanName,
       isHost: false,
       connected: true,
@@ -270,6 +282,7 @@ export class RoomManager {
       return null;
     }
     player.connected = false;
+    if(!room.players.some(p=>p.connected))room.offlineAt=Date.now();
     player.lastSeenAt = Date.now();
     this.touch(room);
     return room;
@@ -385,11 +398,30 @@ export class RoomManager {
   resetSessionFields(room) {
     this.clearRoomVentTimers(room.code);
     const now = Date.now();
+    const last=room.locks ? room.puzzles : (this.previousPuzzles ?? room.puzzles);
     room.puzzles = generateSessionPuzzles(this.rng);
+    const next=room.puzzles;
+    for(const field of ['safeSymbols','potionRecipe','bookOrder','valveTargets']){
+      const a=next[field];
+      if(a.join()===last[field].join())a.push(a.shift());
+    }
+    if(next.clockTime.hour===last.clockTime.hour && next.clockTime.minute===last.clockTime.minute)
+      next.clockTime.hour=next.clockTime.hour%12+1;
+    for(const part of ['finalCodePart1','finalCodePart2']){
+      if(next[part]===last[part])next[part]=String(10+(Number(next[part])-9)%90);
+    }
+    next.finalCode=next.finalCodePart1+next.finalCodePart2;
+    this.previousPuzzles=next;
+    room.locks=createLocks(this.rng,room.locks ?? this.previousLocks);
+    this.previousLocks=room.locks.map(({answer})=>({answer}));
     room.solved = createInitialSolvedState();
-    const deck = [0,1,2,3,4];
-    room.mystery = { found: {}, solved: false, order: ROOM_IDS.map(() =>
-      deck.splice(Math.floor(this.rng()*deck.length),1)[0]) , culprit: deck[0] };
+    const deck = [0,1,2,3,4], faces=[0,1,2,3];
+    const take=pool=>pool.splice(Math.floor(this.rng()*pool.length),1)[0];
+    const order=ORIGINAL_ROOMS.map(()=>take(deck));
+    const lastCulprit=room.mystery?.culprit ?? this.lastCulprit;
+    if(deck[0]===lastCulprit)[deck[0],order[0]]=[order[0],deck[0]];
+    this.lastCulprit=deck[0];
+    room.mystery={found:{},solved:false,order,culprit:deck[0],faces:ORIGINAL_ROOMS.map(()=>take(faces))};
     room.gateProgress = createInitialGateProgress();
     room.roomInventories = createInitialRoomInventories();
     room.ventInbox = createInitialRoomInventories();
@@ -400,7 +432,7 @@ export class RoomManager {
     room.itemsTransferred = 0;
     room.emergencySwitch = false;
     room.notebook = [];
-    room.timeLimitSeconds = DIFFICULTY_SECONDS[room.difficulty] ?? 1500;
+    room.timeLimitSeconds = DIFFICULTY_SECONDS[room.difficulty] ?? 9000;
     room.startedAt = now;
     room.endsAt = room.timeLimitSeconds > 0 ? now + room.timeLimitSeconds * 1000 : null;
     room.completedAt = null;
@@ -459,17 +491,18 @@ export class RoomManager {
     if (!room) {
       return { ok: false, error: 'Oda bulunamadı.' };
     }
-    const check = this.getHostCheck(room, playerId);
-    if (!check.ok) {
-      return check;
-    }
+    const coordinator=room.players.find(p=>p.connected && p.isHost) ?? room.players.find(p=>p.connected);
+    if(!coordinator || coordinator.id!==playerId || room.status!=='playing')
+      return {ok:false,error:'Acil devir için etkin oda yöneticisi gerekli.'};
 
+    if(!room.emergencySwitch && room.players.every(p=>p.connected))
+      return {ok:false,error:'Acil devir yalnızca bağlantısı kopmuş oyuncular için kullanılabilir.'};
     room.emergencySwitch = typeof enabled === 'boolean' ? enabled : !room.emergencySwitch;
     this.touch(room);
     this.addSystemMessage(
       room,
       room.emergencySwitch
-        ? 'Acil Oda Devri açıldı: Tüm oyuncular bütün odalara erişebilir.'
+        ? 'Acil Oda Devri açıldı: Çevrimdışı oyuncuların odaları paylaşıldı.'
         : 'Acil Oda Devri kapatıldı: Herkes atanan odalarına döndü.'
     );
     return { ok: true, room, emergencySwitch: room.emergencySwitch };
@@ -481,7 +514,7 @@ export class RoomManager {
       return { ok: false, error: 'Oda bulunamadı.', sound: 'error' };
     }
     const player = room.players.find((p) => p.id === playerId);
-    if (!player) {
+    if (!player?.connected) {
       return { ok: false, error: 'Oyuncu oturumu bulunamadı.', sound: 'error' };
     }
 
@@ -728,7 +761,8 @@ export class RoomManager {
   investigate(code, playerId, { roomId, face, suspect }) {
     const room = this.getRoom(code);
     const player = room?.players.find(p=>p.id===playerId);
-    if (!player || room.status!=='playing') return {ok:false,error:'Vaka açık değil.'};
+    if(room)this.checkRoomTimer(room);
+    if (!player?.connected || room.status!=='playing') return {ok:false,error:'Vaka açık değil.'};
     const m = room.mystery;
     if (m.solved) return {ok:true,room};
     if (suspect !== undefined) {
@@ -737,10 +771,10 @@ export class RoomManager {
       m.solved=true;
       this.addSystemMessage(room,player.nickname+' kayıp mühür vakasını çözdü!');
     } else {
-      const index=ROOM_IDS.indexOf(roomId);
+      const index=ORIGINAL_ROOMS.indexOf(roomId);
       if(index<0 || !getEffectiveAccessibleRooms(room,player).includes(roomId))
         return {ok:false,error:'Bu oda başka bir dedektifte.'};
-      if(face!==[2,3,1,2][index]) return {ok:false,error:'Mühür açılmadı. Başka bir simge dene.'};
+      if(face!==m.faces[index]) return {ok:false,error:'Mühür açılmadı. Başka bir simge dene.'};
       if(!m.found[roomId]){
         m.found[roomId]=alibis[m.order[index]];
         this.addSystemMessage(room,player.nickname+' bir tanık ifadesi buldu: '+m.found[roomId]);
@@ -857,7 +891,7 @@ export class RoomManager {
   cleanupStaleRooms() {
     const cutoff = Date.now() - this.staleRoomMs;
     for (const [code, room] of this.rooms.entries()) {
-      if (room.lastActivityAt < cutoff) {
+      if (!room.players.some(p=>p.connected) && Math.max(room.offlineAt||0,room.lastActivityAt) < cutoff) {
         this.clearRoomVentTimers(code);
         this.rooms.delete(code);
       }
@@ -930,23 +964,15 @@ export class RoomManager {
       roomMeta: ROOM_META,
       itemsMeta: ITEMS,
       solved: { ...room.solved },
+      locks:projectLocks(room.locks,accessibleRooms),
+      riddles:room.mystery?Object.fromEntries(ORIGINAL_ROOMS.flatMap((id,i)=>accessibleRooms.includes(id)?[[id,riddles[room.mystery.faces[i]]]]:[])):{},
       mystery:room.mystery && {found:{...room.mystery.found},answer:room.mystery.solved?room.mystery.culprit:null},
       gateProgress: {
         crestsInserted: [...room.gateProgress.crestsInserted],
         handleAttached: room.gateProgress.handleAttached,
       },
-      roomInventories: {
-        library: [...room.roomInventories.library],
-        study: [...room.roomInventories.study],
-        conservatory: [...room.roomInventories.conservatory],
-        cellar: [...room.roomInventories.cellar],
-      },
-      ventInbox: {
-        library: room.ventInbox.library.map((e) => ({ ...e })),
-        study: room.ventInbox.study.map((e) => ({ ...e })),
-        conservatory: room.ventInbox.conservatory.map((e) => ({ ...e })),
-        cellar: room.ventInbox.cellar.map((e) => ({ ...e })),
-      },
+      roomInventories:Object.fromEntries(ROOM_IDS.map(id=>[id,[...room.roomInventories[id]]])),
+      ventInbox:Object.fromEntries(ROOM_IDS.map(id=>[id,room.ventInbox[id].map(e=>({...e}))])),
       inTransit: room.inTransit.map((e) => ({ ...e })),
       clues,
       notebook: room.notebook.map((e) => ({ ...e })),

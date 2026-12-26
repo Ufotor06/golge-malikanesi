@@ -4,15 +4,9 @@ import {Sun,Moon,Feather,Clock3,Search,ChevronLeft,ChevronRight} from 'lucide-re
 import {manorAudio} from '../lib/audio';
 import type {GameStateSnapshot,RoomId} from '../types/game';
 
-const riddles={
- library:'Bir zamanlar kanadım vardı. Şimdi mürekkeple iz bırakırım.',
- study:'İki kolum var, hiçbir şeyi tutamam. Durursam vakti unutursun.',
- conservatory:'Kendi ışığım yok, geceleri Güneş’ten ödünç alırım.',
- cellar:'Kuşun sırtında uçtum, kâtibin elinde mektup yazdım.'
-};
 const names=['Ada · Kemancı','Kemal · Doktor','Leyla · Bahçıvan','Selim · Fırıncı','Mina · Ressam'];
 const icons=[Sun,Moon,Feather,Clock3];
-export function CaseFile({room,mystery,inspect}:{room:RoomId,mystery:NonNullable<GameStateSnapshot['mystery']>,inspect:(data:Record<string,unknown>)=>void}){
+export function CaseFile({room,riddle,mystery,inspect}:{room:RoomId,riddle:string,mystery:NonNullable<GameStateSnapshot['mystery']>,inspect:(data:Record<string,unknown>)=>void}){
  const [open,show]=useState(false),[turn,set]=useState(0);
  const start=useRef(0),face=((turn%4)+4)%4;
  const found=Object.values(mystery.found);
@@ -29,7 +23,7 @@ export function CaseFile({room,mystery,inspect}:{room:RoomId,mystery:NonNullable
  <small>YAN VAKA · {found.length}/4</small><h2>Kayıp Mühür</h2>
  <p>Saat 23.00’te biri arşive girip aile mührünü çaldı. Dört odadaki tanık ifadelerini topla. Kim o saatte başka bir yerde olduğunu kanıtlayamıyor?</p>
  {!mystery.found[room]&&<>
- <strong>{riddles[room]}</strong>
+ <strong>{riddle}</strong>
  <div className="inspect"><button aria-label="Sola çevir" className="btn" onClick={()=>spin(-1)}><ChevronLeft/></button>
  <div className="stage" onPointerDown={e=>{start.current=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={e=>{const dx=e.clientX-start.current;if(Math.abs(dx)>15)spin(dx<0?1:-1)}}>
  <div className="casket" style={{transform:'rotateX(-14deg) rotateY('+(-90*turn-15)+'deg)'}}>

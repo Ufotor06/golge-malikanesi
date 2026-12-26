@@ -45,7 +45,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   const isTimeout = state.status === 'timeout';
   const duration = Math.max(
     10,
-    Math.min(7200, Math.round(state.durationSeconds ?? state.timeLimitSeconds ?? 60))
+    Math.min(86400, Math.round(state.durationSeconds ?? state.timeLimitSeconds ?? 60))
   );
 
   const handleSaveRecord = async (e: React.FormEvent) => {

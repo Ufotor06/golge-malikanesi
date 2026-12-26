@@ -138,7 +138,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
               <p className="tutorial-step-text">
                 Her oyuncu malikanenin farklı odalarında kilitli başlar. Senin odandaki duvarda duran
                 semboller, arkadaşının odasındaki kasanın şifresidir. Tek kişilik (Solo) modda üst
-                sekmelerden dört odaya da geçiş yapabilirsin.
+                sekmelerden sekiz odaya da geçiş yapabilirsin. İlk dört odadaki kayıtları diğer kanatlardaki kilitlerle eşleştir. Rakamları not defterine iğnele; kuralı kilidin sahibi görecek.
               </p>
             </div>
           </>
@@ -298,7 +298,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
             <div className="tutorial-copy">
               <h4 className="tutorial-step-title">3 Arma, Gümüş Kulp ve Kaçış Kapısı</h4>
               <p className="tutorial-step-text">
-                Süre bitmeden <strong>Güneş, Ay ve Yıldız Armaları</strong> ile{' '}
+                Dört yeni kanattaki 16 kilidi aç. Ardından <strong>Güneş, Ay ve Yıldız Armaları</strong> ile{' '}
                 <strong>Gümüş Kulp</strong>u Mahzen&apos;de topla, iki yarıdan oluşan 4 haneli
                 şifreyi gir ve kapıyı aç! İstediğin an üst çubuktaki <strong>Rehber</strong> veya{' '}
                 <strong>Çıkış</strong> düğmelerini kullanabilirsin.

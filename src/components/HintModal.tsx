@@ -63,7 +63,7 @@ export const HintModal: React.FC<HintModalProps> = ({
                 className={`btn btn-sm ${selectedTier === tier ? 'btn-brass' : ''}`}
                 onClick={() => setSelectedTier(tier)}
               >
-                {tier === 1 ? '1. Hafif İpucu' : tier === 2 ? '2. Açık Yön' : '3. Tam Çözüm'}
+                {tier === 1 ? '1. Hafif İpucu' : tier === 2 ? '2. Açık Yön' : '3. Ayrıntılı Yöntem'}
               </button>
             ))}
           </div>

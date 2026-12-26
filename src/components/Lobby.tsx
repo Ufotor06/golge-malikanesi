@@ -183,7 +183,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                     onClick={() => setSelectedMode('solo')}
                   >
                     <strong>Tek Kişilik</strong>
-                    <span>Dört oda da size açık</span>
+                    <span>Sekiz oda da size açık</span>
                   </button>
                 </div>
               </div>
@@ -248,8 +248,7 @@ export const Lobby: React.FC<LobbyProps> = ({
 
               <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
                 <p className="lobby-card-desc" style={{ fontSize: '0.8rem' }}>
-                  2 kişilik oturumda oyuncular Kuzey/Batı ve Doğu/Alt kanatlara ayrılır.
-                  3 veya 4 kişide odalar ayrıca paylaşılır.
+                  Sekiz oda, iki kişide 4+4, üç kişide 3+3+2, dört kişide 2+2+2+2 paylaşılır.
                 </p>
                 <button
                   id="btn-join-room"

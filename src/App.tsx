@@ -98,6 +98,10 @@ export const App: React.FC = () => {
       onStatusChange: setConnStatus,
       onJoined: ({ state: joinedState, reconnected }) => {
         syncRoomSelection(joinedState);
+        if(reconnected)try{
+          const last=sessionStorage.getItem('active:'+joinedState.roomCode) as RoomId;
+          if(joinedState.accessibleRooms.includes(last))setActiveRoom(last);
+        }catch{/* Yalnız bellekte devam et. */}
         if (reconnected) {
           pushToast('info', 'Oturumunuza yeniden bağlanıldı.');
         }
@@ -123,7 +127,7 @@ export const App: React.FC = () => {
           setPuzzleFeedback({ ok: false, message: err.message });
         }
         // Yeniden bağlanmaya çalışılan eski oda bulunamadıysa oturumu temizle
-        if (err.message.toLowerCase().includes('oda bulunamadı')) {
+        if (/oda bulunamadı|oturum doğrulanamadı|oturum başka/i.test(err.message)) {
           clearStoredSession();
           setState(null);
         }
@@ -313,11 +317,14 @@ export const App: React.FC = () => {
             <div className={`game-workspace ${panelOpen ? '' : 'panel-collapsed'}`}>
               <main className={`game-main ${mobileTab !== 'room' ? 'mobile-hidden' : ''}`}>
                 <RoomScene
+                  solve={handlePuzzleAction}
+                  pin={handlePinNote}
                   inspect={data=>clientRef.current?.send('case:inspect',data)}
                   state={state}
                   activeRoom={activeRoom}
                   onSelectRoom={(rid) => {
                     manorAudio.playDialClick();
+                    try{sessionStorage.setItem('active:'+state.roomCode,rid)}catch{/* Depolama kapalı. */}
                     setActiveRoom(rid);
                   }}
                   onOpenHotspot={handleOpenHotspot}

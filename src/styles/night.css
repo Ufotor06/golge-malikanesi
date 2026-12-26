@@ -58,3 +58,36 @@
 .casket div{position:absolute;inset:0;display:grid;place-items:center;border:4px ridge #c49953;outline:1px solid #d9b577;outline-offset:-11px;color:#ffdf93;background:radial-gradient(circle,#634228,#251611 57%,#714c2b);box-shadow:inset 0 0 15px #000;backface-visibility:hidden}
 @media(prefers-reduced-motion:reduce){.viewport-image{transform:none;animation:none}.motes{display:none}.casket{transition:none}}
 @media(max-width:620px){.viewport-room-caption{display:none}.btn.evidence{font-size:12px;padding:4px 7px}.dossier{padding:14px}.inspect button{padding:6px}}
+.viewport-frame{flex-shrink:0}
+.register{font-size:.82rem;color:var(--parchment-aged);width:100%;max-width:1120px;margin:0 auto}
+.game-shell{height:100dvh}
+.game-workspace{grid-template-rows:minmax(0,1fr)}
+@media(max-width:1180px){
+  .game-topbar{height:auto;min-height:54px;padding:6px 10px;flex-wrap:wrap;gap:5px}
+  .topbar-right{flex-wrap:wrap;gap:5px}
+  .topbar-right button{padding:6px 8px;font-size:12px}
+}
+@media(max-width:860px){
+  .topbar-right{width:100%;justify-content:space-between}
+  .topbar-right button{flex:1;white-space:nowrap}
+  .game-main{padding:8px}
+  .game-main .inventory-dock{flex-wrap:wrap}
+  .room-progress-pill.topbar-hide-sm{display:inline;font-size:11px}
+  .game-topbar .timer-display{font-size:12px;padding:4px}
+  .game-topbar .topbar-brand{font-size:12px}
+  .game-topbar .topbar-center{gap:4px}
+}
+.register strong,.register b{color:var(--brass-bright)}
+.register>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:6px;margin-top:6px}
+.register button{display:flex;flex-direction:column;gap:1px}
+.register b{font-size:1rem;letter-spacing:.15em}
+.room-tabs{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.room-tab{justify-content:center;padding:.42rem .25rem;flex-wrap:wrap;gap:2px 6px}
+.room-tab span{max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+@media(max-width:620px){
+  .room-tabs{gap:4px}
+  .room-tab{font-size:.71rem;line-height:1.2}
+  .hotspot-btn.seal{max-width:29%;white-space:normal;line-height:1.15;font-size:11px;padding:5px}
+  .hotspot-btn.seal .hotspot-dot{display:none}
+  .register>div{grid-template-columns:1fr 1fr}
+}

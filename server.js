@@ -158,11 +158,12 @@ function handleMessage(ws, raw) {
 
   switch (type) {
     case 'room:create': {
+      if(clients.get(ws)?.roomCode)return;
       const result = roomManager.createRoom({
         nickname: data.nickname,
         mode: data.mode,
         difficulty: data.difficulty,
-        playerId: data.playerId,
+
       });
       if (!result.ok) {
         sendJson(ws, { type: 'error', message: result.error });
@@ -178,6 +179,7 @@ function handleMessage(ws, raw) {
         type: 'joined',
         roomCode: result.room.code,
         playerId: result.player.id,
+        resumeToken: result.player.resumeToken,
         nickname: result.player.nickname,
         reconnected: false,
         state,
@@ -191,14 +193,23 @@ function handleMessage(ws, raw) {
     }
 
     case 'room:join': {
+      if(clients.get(ws)?.roomCode)return;
       const code = data.roomCode ?? data.code;
       const result = roomManager.joinRoom(code, {
         nickname: data.nickname,
         playerId: data.playerId,
+        resumeToken:data.resumeToken,
       });
       if (!result.ok) {
         sendJson(ws, { type: 'error', message: result.error });
         return;
+      }
+      if(result.reconnected){
+        for(const [prior,peer] of clients){
+          if(prior!==ws && peer.roomCode===result.room.code && peer.playerId===result.player.id){
+            peer.roomCode=null;peer.playerId=null;prior.close(4001,'Oturum taşındı');
+          }
+        }
       }
       detachSocketFromRoom(ws);
       const meta = clients.get(ws);
@@ -210,6 +221,7 @@ function handleMessage(ws, raw) {
         type: 'joined',
         roomCode: result.room.code,
         playerId: result.player.id,
+        resumeToken: result.player.resumeToken,
         nickname: result.player.nickname,
         reconnected: Boolean(result.reconnected),
         state,

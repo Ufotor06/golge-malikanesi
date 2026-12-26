@@ -1,4 +1,4 @@
-export type RoomId = 'library' | 'study' | 'conservatory' | 'cellar';
+export type RoomId = 'library' | 'study' | 'conservatory' | 'cellar' | 'observatory' | 'music' | 'gallery' | 'workshop';
 
 export type SymbolId =
   | 'moon'
@@ -156,7 +156,13 @@ export interface HintPayload {
   createdAt?: number;
 }
 
+export interface Seal {
+  id:string; title:string; source:RoomId; target:RoomId;
+  digits?:number[]; rule?:string; done:boolean;
+}
 export interface GameStateSnapshot {
+  locks:Seal[];
+  riddles:Partial<Record<RoomId,string>>;
   mystery?:{found:Partial<Record<RoomId,string>>,answer:number|null};
   roomCode: string;
   status: GameStatus;
@@ -195,20 +201,21 @@ export interface ToastItem {
 }
 
 export interface StoredSession {
+  resumeToken:string;
   roomCode: string;
   playerId: string;
   nickname: string;
 }
 
-export const ROOM_ORDER: RoomId[] = ['library', 'study', 'conservatory', 'cellar'];
+export const ROOM_ORDER: RoomId[] = ['library', 'study', 'conservatory', 'cellar','observatory','music','gallery','workshop'];
 
 export const DIFFICULTY_META: Record<
   DifficultyKey,
   { label: string; secondsLabel: string; seconds: number }
 > = {
-  hard: { label: 'Zor', secondsLabel: '20 dk', seconds: 1200 },
-  standard: { label: 'Standart', secondsLabel: '25 dk', seconds: 1500 },
-  relaxed: { label: 'Rahat', secondsLabel: '35 dk', seconds: 2100 },
+  hard: { label: 'Zor', secondsLabel: '90 dk', seconds: 5400 },
+  standard: { label: 'Standart', secondsLabel: '150 dk', seconds: 9000 },
+  relaxed: { label: 'Rahat', secondsLabel: '180 dk', seconds: 10800 },
   endless: { label: 'Süresiz', secondsLabel: '∞', seconds: 0 },
 };
 
